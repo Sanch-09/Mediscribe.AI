@@ -1,148 +1,155 @@
-# MediScribe AI: Medical Prescription OCR System
+# MediScribe AI 💊
+### AI-Powered Prescription Understanding System
 
-![MediScribe AI Logo](https://img.shields.io/badge/MediScribe-AI-blue?style=for-the-badge)
-[![Python](https://img.shields.io/badge/Python-3.7+-blue?style=flat-square&logo=python)](https://www.python.org)
-[![Flask](https://img.shields.io/badge/Flask-Web_Framework-green?style=flat-square&logo=flask)](https://flask.palletsprojects.com/)
-[![PaddleOCR](https://img.shields.io/badge/PaddleOCR-AI_Engine-red?style=flat-square)](https://github.com/PaddlePaddle/PaddleOCR)
-[![PyTorch](https://img.shields.io/badge/PyTorch-ML_Framework-orange?style=flat-square&logo=pytorch)](https://pytorch.org/)
+MediScribe AI is an intelligent prescription understanding system designed to simplify the process of reading and interpreting handwritten medical prescriptions. It combines Optical Character Recognition (OCR), image processing, and Natural Language Processing (NLP) to extract and organize relevant information from prescription images.
 
-MediScribe AI is an advanced Optical Character Recognition (OCR) system specifically designed to recognize and digitize doctors' handwritten medical prescriptions. This project addresses the critical challenge of interpreting difficult-to-read medical prescriptions, reducing medication errors, and improving patient safety.
+The project aims to make prescription information more accessible, structured, and easier to manage through a user-friendly web application.
 
-## 📋 Project Overview
+## ✨ Features
 
-The system utilizes a combination of:
-- Advanced image preprocessing techniques
-- Multiple OCR engines with handwriting optimization
-- Medical terminology databases
-- Machine learning models for character recognition
-- Training capabilities for continuous improvement
-
-## ▶️ Output Video
-
-  
-https://github.com/user-attachments/assets/ef7ecab9-5f57-4b09-b7d8-c5d26931a3bb
-
-
-
-## 🔍 Core Features
-
-### Advanced Image Preprocessing
-- Adaptive thresholding for enhanced text visibility
-- Noise reduction with fastNlMeansDenoising
-- Contrast normalization for handling faded prescriptions
-- Image binarization to improve OCR accuracy
-- Morphological operations for character enhancement
-
-### Enhanced OCR Capabilities
-- Multiple OCR passes with different preprocessing settings
-- Handwriting-specific optimizations with SVTR_LCNet algorithm
-- GPU acceleration when available
-- Confidence scoring to evaluate recognition quality
-
-### Medical Dictionary Integration
-- Comprehensive database of over 60 medications with aliases
-- Specialized for Indian market medications and brand names
-- Fuzzy matching for similar drug names
-- Recognition of dosages, administration routes, and frequency terms
-
-### Training Mode
-- Perceptual hash algorithm identifies similar images
-- Hamming distance calculation determines image similarity
-- Progressive learning system that improves with each new sample
-
-### Export Capabilities
-- PDF report generation with patient and medication details
-- CSV export of prescription history
-- Structured JSON data for integration with other systems
+- **Prescription Image Upload:** Upload prescription images for automated processing.
+- **Image Preprocessing:** Improve image quality using image-processing techniques to support better text recognition.
+- **Optical Character Recognition (OCR):** Extract text from prescription images.
+- **NLP-Based Prescription Parsing:** Process extracted text to identify and organize potential medicine-related information.
+- **Prescription History:** Maintain and access previously processed prescriptions.
+- **Medicine Information Management:** View and organize extracted prescription details.
+- **Prescription Comparison:** Compare prescription information.
+- **User Authentication:** Login and signup functionality.
+- **Refill and Schedule Management:** Support prescription refill and medication scheduling workflows.
+- **Image Quality Checking:** Evaluate uploaded prescription images before processing.
 
 ## 🛠️ Technologies Used
 
-### Machine Learning & OCR
-- **PaddleOCR**: Primary OCR engine with SVTR_LCNet model
-- **PyTorch**: CNN models for character recognition
-- **Spacy**: Medical Named Entity Recognition (NER)
-- **OpenCV**: Advanced image processing and enhancement
+| Technology | Purpose |
+|---|---|
+| Python | Core application development |
+| OpenCV | Image preprocessing |
+| OCR | Text extraction from prescription images |
+| Natural Language Processing (NLP) | Prescription text parsing |
+| Flask | Web application framework |
+| HTML & CSS | Frontend interface |
+| SQLite | Database management |
 
-### Web Technologies
-- **Flask**: Backend web framework with RESTful API endpoints
-- **HTML/CSS/JavaScript**: Responsive frontend interface
-- **Bootstrap**: Core UI framework with custom styling
+## 📂 Project Structure
 
-### Supporting Libraries
-- **NumPy**: For numerical computations
-- **PIL**: For image handling
-- **FuzzyWuzzy**: For fuzzy string matching
-- **FPDF**: For generating PDF reports
-
-## 🚀 Getting Started
-
-### Prerequisites
-- Python 3.7+
-- Pip package manager
-
-### Installation
-
-1. Clone this repository:
-```bash
-git clone https://github.com/yourusername/mediscribe-ai.git
-cd mediscribe-ai
+```text
+MediScribe-AI/
+│
+├── app.py
+├── db.py
+├── enhanced_ocr.py
+├── prescription_ocr.py
+├── nlp_prescription_parser.py
+├── image_trainer.py
+├── requirements.txt
+│
+├── templates/
+│   ├── index.html
+│   ├── login.html
+│   ├── signup.html
+│   ├── results.html
+│   ├── history.html
+│   ├── compare.html
+│   ├── schedule.html
+│   ├── refill.html
+│   ├── quality_check.html
+│   ├── training.html
+│   └── about.html
+│
+├── test_complete_system.py
+├── test_debug_ocr.py
+├── test_e2e_integration.py
+├── test_parser.py
+├── test_quick_parse.py
+│
+├── README.md
+└── .gitignore
 ```
 
-2. Install required dependencies:
+## ⚙️ Installation and Setup
+
+Follow these steps to run MediScribe AI locally.
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/Sanch-09/Mediscribe.AI.git
+```
+
+### 2. Navigate to the Project Directory
+
+```bash
+cd Mediscribe.AI
+```
+
+### 3. Create a Virtual Environment
+
+```bash
+python -m venv venv
+```
+
+### 4. Activate the Virtual Environment
+
+**Windows:**
+
+```bash
+venv\Scripts\activate
+```
+
+**macOS / Linux:**
+
+```bash
+source venv/bin/activate
+```
+
+### 5. Install Dependencies
+
 ```bash
 pip install -r requirements.txt
 ```
 
-3. Download Spacy model (optional for enhanced NER):
-```bash
-python -m spacy download en_core_web_sm
-```
+Install and configure any additional OCR engine required by the project's OCR implementation.
 
-4. Run the application:
+### 6. Run the Application
+
 ```bash
 python app.py
 ```
 
-5. Open your browser and navigate to:
-```
-http://localhost:5000
-```
+Open your browser and visit the local URL displayed in the terminal (typically `http://127.0.0.1:5000/`).
 
-## 💻 Usage
+## 🔄 How It Works
 
-1. **Upload Prescription**: Use the web interface to upload a prescription image or capture via camera
-2. **View Results**: The system will display extracted medications, dosages, and instructions
-3. **Train the System**: For recurring prescription formats, use the training mode to improve accuracy
-4. **Export Data**: Export results as PDF or CSV for record-keeping
+1. **Upload:** The user uploads an image of a medical prescription.
+2. **Preprocessing:** The image is processed to improve readability and prepare it for text extraction.
+3. **Text Extraction:** OCR technology extracts text from the prescription image.
+4. **Text Processing:** NLP-based parsing processes the extracted text and identifies potential medicine-related details.
+5. **Results:** The extracted information is presented in a structured format through the web interface.
+6. **Management:** Users can access available features for prescription history, comparison, scheduling, and refill management.
 
-## 📊 Performance
+## 🚀 Future Enhancements
 
-- **Accuracy**: 95%+ for trained images, 90%+ for untrained prescriptions
-- **Processing Time**: Average 3-5 seconds per prescription
-- **Medication Recognition**: 70%+ accuracy on standard medications
+- Improve OCR accuracy for complex and handwritten prescriptions.
+- Integrate advanced deep-learning-based handwriting recognition.
+- Expand medicine-name recognition using a verified medical database.
+- Improve dosage, frequency, and duration extraction.
+- Add multilingual prescription recognition.
+- Develop a mobile-friendly application.
+- Introduce secure cloud-based storage and synchronization.
+- Enhance prescription validation and error detection.
 
-## 📁 Project Structure
+## ⚠️ Disclaimer
 
-- `app.py`: Main Flask application
-- `enhanced_ocr.py`: Advanced OCR implementation
-- `prescription_ocr.py`: Core prescription processing
-- `image_trainer.py`: System for training with new prescriptions
-- `templates/`: Web interface HTML files
-- `uploads/`: Storage for uploaded prescription images
-- `results/`: Storage for processed results
-- `training_data/`: Database of trained prescription images
+MediScribe AI is an academic project intended for educational and experimental purposes. OCR and NLP outputs may contain errors, particularly when processing unclear or handwritten prescriptions.
 
-## 🤝 Contributing
+The extracted information should always be verified by a qualified healthcare professional. This application is not intended to provide medical diagnoses, prescribe medication, or replace professional medical advice.
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+## 👩‍💻 Author
 
-## 📬 Contact
+**Sanch**
 
-For any questions or inquiries, please contact Shriram2005 at [mange.shriram@gmail.com](mange.shriram@gmail.com).
+GitHub: [@Sanch-09](https://github.com/Sanch-09)
 
-## 🙏 Acknowledgements
+---
 
-- [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) for the powerful OCR engine
-- [PyTorch](https://pytorch.org/) for machine learning capabilities
-- [Flask](https://flask.palletsprojects.com/) for the web framework
-- Medical professionals who provided guidance on prescription formats 
+⭐ If you find this project interesting, consider giving the repository a star!
