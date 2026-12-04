@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+
+{% block title %}Medicine Supply & Refill Tracker — MediScribe AI{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12">
+
+        <!-- Header -->
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+            <div>
+                <h3 class="fw-bold mb-1 text-dark">Refill & Supply Tracker</h3>
+                <p class="text-secondary small mb-0">Estimate days of medication supply remaining and calculate expected run-out dates.</p>
+            </div>
+            <div>
+                <a href="/schedule" class="btn btn-outline-custom btn-sm">
+                    <i class="fa-solid fa-calendar-check me-1"></i>View Medicine Schedule
+                </a>
+            </div>
+        </div>
+
+        <!-- Refill Summary Status Cards -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="card-custom border-start border-4 border-danger h-100 p-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-muted small text-uppercase fw-semibold">Urgent Refill Needed</span>
+                            <h3 class="fw-bold text-danger mb-0 mt-1" id="urgentCount">0</h3>
+                            <span class="small text-muted">&le; 5 days supply remaining</span>
+                        </div>
+                        <i class="fa-solid fa-triangle-exclamation text-danger fs-2"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card-custom border-start border-4 border-warning h-100 p-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-muted small text-uppercase fw-semibold">Refill Soon</span>
+                            <h3 class="fw-bold text-warning mb-0 mt-1" id="soonCount">0</h3>
+                            <span class="small text-muted">6 &ndash; 10 days supply remaining</span>
+                        </div>
+                        <i class="fa-solid fa-clock-rotate-left text-warning fs-2"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card-custom border-start border-4 border-success h-100 p-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-muted small text-uppercase fw-semibold">Adequate Supply</span>
+                            <h3 class="fw-bold text-success mb-0 mt-1" id="adequateCount">0</h3>
+                            <span class="small text-muted">&gt; 10 days supply available</span>
+                        </div>
+                        <i class="fa-solid fa-circle-check text-success fs-2"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Tracker Table Card -->
+        <div class="card-custom">
+            <div class="card-header-custom">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-boxes-stacked text-primary"></i>
+                    <span class="fw-semibold">Active Prescription Supplies</span>
+                </div>
+                <span class="badge bg-light text-secondary border">{{ medicines|length }} Medicines</span>
+            </div>
+            <div class="card-body-custom p-0">
+                <div class="table-responsive">
+                    <table class="table-custom mb-0" id="refillTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 25%;">Medication & Form</th>
+                                <th style="width: 15%;">Daily Dose</th>
+                                <th style="width: 18%;">Remaining Pills / Units</th>
+                                <th style="width: 15%;">Days Remaining</th>
+                                <th style="width: 15%;">Estimated Run-Out</th>
+                                <th style="width: 12%;" class="text-end">Refill Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if medicines and medicines|length > 0 %}
+                                {% for m in medicines %}
+                                <tr data-daily-rate="{{ m.daily_rate }}" data-initial-qty="{{ m.initial_quantity }}">
+                                    <td>
+                                        <div class="fw-semibold text-dark">{{ m.name }}</div>
+                                        <span class="small text-muted">{{ m.form }} &bull; {{ m.strength }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="small fw-semibold text-primary">{{ m.frequency }}</div>
+                                        <span class="small text-muted">{{ m.daily_rate }} unit(s)/day</span>
+                                    </td>
+                                    <td>
+                                        <div class="input-group input-group-sm" style="max-width: 130px;">
+                                            <input type="number" min="0" max="999" class="form-control pill-qty-input fw-semibold" value="{{ m.initial_quantity }}">
+                                            <span class="input-group-text bg-light text-muted">units</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="fw-bold days-left-val text-dark">—</div>
+                                    </td>
+                                    <td>
+                                        <div class="small fw-semibold text-secondary runout-date-val">—</div>
+                                    </td>
+                                    <td class="text-end">
+                                        <span class="badge status-badge-val bg-light text-secondary border">Calculating...</span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="6" class="text-center py-5 text-muted">
+                                        <i class="fa-solid fa-prescription-bottle-medical fs-2 d-block mb-2 text-secondary"></i>
+                                        <p class="mb-1 fw-semibold text-dark">No medications to track</p>
+                                        <span class="small">Upload and save a prescription to monitor your medicine supply and refill dates.</span>
+                                        <div class="mt-3">
+                                            <a href="/#uploadSection" class="btn btn-sm btn-primary-custom">Upload Prescription</a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function updateRowCalculations(row) {
+        const dailyRate = parseFloat(row.dataset.dailyRate) || 1;
+        const qtyInput = row.querySelector('.pill-qty-input');
+        const qty = parseFloat(qtyInput.value) || 0;
+
+        const daysRemaining = Math.floor(qty / dailyRate);
+        const daysLeftEl = row.querySelector('.days-left-val');
+        const runoutDateEl = row.querySelector('.runout-date-val');
+        const statusBadgeEl = row.querySelector('.status-badge-val');
+
+        daysLeftEl.textContent = `${daysRemaining} days`;
+
+        // Calculate Runout Date
+        const runout = new Date();
+        runout.setDate(runout.getDate() + daysRemaining);
+        const options = { year: 'numeric', month: 'short', day: 'numeric' };
+        runoutDateEl.textContent = runout.toLocaleDateString(undefined, options);
+
+        // Status Badge Logic
+        statusBadgeEl.className = 'badge status-badge-val';
+        if (daysRemaining <= 5) {
+            statusBadgeEl.classList.add('bg-danger-subtle', 'text-danger', 'border', 'border-danger-subtle');
+            statusBadgeEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation me-1"></i>Urgent Refill';
+            row.dataset.status = 'urgent';
+        } else if (daysRemaining <= 10) {
+            statusBadgeEl.classList.add('bg-warning-subtle', 'text-warning', 'border', 'border-warning-subtle');
+            statusBadgeEl.innerHTML = '<i class="fa-solid fa-clock-rotate-left me-1"></i>Refill Soon';
+            row.dataset.status = 'soon';
+        } else {
+            statusBadgeEl.classList.add('bg-success-subtle', 'text-success', 'border', 'border-success-subtle');
+            statusBadgeEl.innerHTML = '<i class="fa-solid fa-check me-1"></i>Adequate';
+            row.dataset.status = 'adequate';
+        }
+    }
+
+    function refreshSummaryCounts() {
+        let urgent = 0, soon = 0, adequate = 0;
+        document.querySelectorAll('#refillTable tbody tr[data-daily-rate]').forEach(row => {
+            updateRowCalculations(row);
+            if (row.dataset.status === 'urgent') urgent++;
+            else if (row.dataset.status === 'soon') soon++;
+            else if (row.dataset.status === 'adequate') adequate++;
+        });
+
+        const urgentCountEl = document.getElementById('urgentCount');
+        if (urgentCountEl) urgentCountEl.textContent = urgent;
+        const soonCountEl = document.getElementById('soonCount');
+        if (soonCountEl) soonCountEl.textContent = soon;
+        const adequateCountEl = document.getElementById('adequateCount');
+        if (adequateCountEl) adequateCountEl.textContent = adequate;
+    }
+
+    // Attach listeners
+    document.querySelectorAll('.pill-qty-input').forEach(input => {
+        input.addEventListener('input', () => {
+            refreshSummaryCounts();
+        });
+    });
+
+    // Run on page load
+    document.addEventListener('DOMContentLoaded', () => {
+        refreshSummaryCounts();
+    });
+</script>
+{% endblock %}

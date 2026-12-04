@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}My Prescriptions — MediScribe AI{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12">
+
+        <!-- Page Header -->
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+            <div>
+                <h3 class="fw-bold mb-1 text-dark">My Prescriptions</h3>
+                <p class="text-secondary small mb-0">Search and review your saved prescription records.</p>
+            </div>
+            <div>
+                <a href="/#uploadSection" class="btn btn-primary-custom btn-sm">
+                    <i class="fa-solid fa-arrow-up-from-bracket me-1"></i>Upload New Prescription
+                </a>
+            </div>
+        </div>
+
+        <!-- Search & Filter Card -->
+        <div class="card-custom mb-4">
+            <div class="card-body-custom p-3">
+                <form method="GET" action="/history" class="row g-2 align-items-center">
+                    <div class="col-md-7">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+                            <input type="text" class="form-control border-start-0" name="q" placeholder="Search by medicine name, patient, or doctor..." value="{{ search_query or '' }}">
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <input type="date" class="form-control" name="date" value="{{ date_filter or '' }}">
+                    </div>
+                    <div class="col-md-2 d-flex gap-2">
+                        <button type="submit" class="btn btn-outline-custom w-100">
+                            <i class="fa-solid fa-filter me-1 text-primary"></i>Filter
+                        </button>
+                        {% if search_query or date_filter %}
+                        <a href="/history" class="btn btn-outline-secondary" title="Clear filter">
+                            <i class="fa-solid fa-xmark"></i>
+                        </a>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Records Table Card -->
+        <div class="card-custom">
+            <div class="card-header-custom">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-file-prescription text-primary"></i>
+                    <span class="fw-semibold">Saved Records</span>
+                </div>
+                <span class="badge bg-light text-secondary border">{{ records|length }} Found</span>
+            </div>
+            <div class="card-body-custom p-0">
+                <div class="table-responsive">
+                    <table class="table-custom mb-0">
+                        <thead>
+                            <tr>
+                                <th style="width: 13%;">Date</th>
+                                <th style="width: 18%;">Patient</th>
+                                <th style="width: 18%;">Doctor / Clinic</th>
+                                <th style="width: 25%;">Medicines Detected</th>
+                                <th style="width: 12%;">Status</th>
+                                <th style="width: 14%;" class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if records and records|length > 0 %}
+                                {% for r in records %}
+                                <tr>
+                                    <td>
+                                        <span class="fw-semibold text-dark">{{ r.date }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold text-dark"><i class="fa-solid fa-user small text-muted me-1"></i>{{ r.patient_name }}</div>
+                                    </td>
+                                    <td>
+                                        <div class="small text-secondary"><i class="fa-solid fa-user-doctor small text-muted me-1"></i>{{ r.doctor_name }}</div>
+                                    </td>
+                                    <td>
+                                        {% if r.medicine_list %}
+                                            {% for med in r.medicine_list.split(', ') %}
+                                            <span class="badge bg-light text-primary border me-1 mb-1" style="font-size: 0.75rem;">{{ med }}</span>
+                                            {% endfor %}
+                                        {% else %}
+                                            <span class="small text-muted">No medicines</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if r.is_reviewed %}
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 0.75rem;">
+                                            <i class="fa-solid fa-check me-1"></i>Reviewed
+                                        </span>
+                                        {% else %}
+                                        <span class="badge bg-warning-subtle text-warning border border-warning-subtle" style="font-size: 0.75rem;">
+                                            <i class="fa-solid fa-pen-to-square me-1"></i>Needs Review
+                                        </span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="d-inline-flex gap-1 align-items-center">
+                                            <a href="/prescription/{{ r.result_file }}" class="btn btn-sm btn-outline-custom" title="View & Edit Details">
+                                                <i class="fa-solid fa-eye me-1"></i>View
+                                            </a>
+                                            <a href="/export-pdf/{{ r.result_file }}" class="btn btn-sm btn-outline-secondary" title="Download PDF" target="_blank">
+                                                <i class="fa-solid fa-file-pdf text-danger"></i>
+                                            </a>
+                                            <form action="/delete-record/{{ r.result_file }}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this prescription?');">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger border-0" title="Delete">
+                                                    <i class="fa-solid fa-trash-can"></i>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="6" class="text-center py-5 text-muted">
+                                        <i class="fa-solid fa-folder-open fs-2 d-block mb-2 text-secondary"></i>
+                                        <p class="mb-1 fw-semibold text-dark">No prescription records found</p>
+                                        <span class="small">Upload a prescription to save and organize your medication records.</span>
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

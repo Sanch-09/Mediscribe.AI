@@ -1,0 +1,327 @@
+{% extends "base.html" %}
+
+{% block title %}MediScribe AI — Prescription Clarity & Medication Management{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+
+        <!-- Patient-Facing Hero Header -->
+        <div class="mb-4 text-center py-2">
+            <h1 class="fw-bold mb-2 text-dark" style="font-size: 2.1rem; letter-spacing: -0.5px;">Understand your prescriptions with greater clarity.</h1>
+            <p class="text-secondary mx-auto mb-4" style="max-width: 680px; font-size: 1.05rem; line-height: 1.6;">
+                Upload a prescription to organize its information, review detected medicines, and keep your medication records in one place.
+            </p>
+
+            <!-- Primary Action Shortcuts -->
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                <a href="#uploadSection" class="btn btn-primary-custom px-3 py-2">
+                    <i class="fa-solid fa-arrow-up-from-bracket me-1"></i>Upload Prescription
+                </a>
+                <a href="/history" class="btn btn-outline-custom px-3 py-2">
+                    <i class="fa-solid fa-file-prescription me-1"></i>My Prescriptions
+                </a>
+                <a href="/schedule" class="btn btn-outline-custom px-3 py-2">
+                    <i class="fa-solid fa-calendar-check me-1"></i>Medicine Schedule
+                </a>
+                <a href="/compare" class="btn btn-outline-custom px-3 py-2">
+                    <i class="fa-solid fa-code-compare me-1"></i>Compare
+                </a>
+                <a href="/refill" class="btn btn-outline-custom px-3 py-2">
+                    <i class="fa-solid fa-boxes-stacked me-1"></i>Refill Tracker
+                </a>
+            </div>
+        </div>
+
+        <!-- Main Upload Card -->
+        <div class="card-custom mb-4" id="uploadSection">
+            <div class="card-header-custom">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-file-prescription text-primary"></i>
+                    <span class="fw-semibold">Upload Your Prescription</span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="btnLoadDemo" title="Load an example prescription to try the system">
+                        <i class="fa-solid fa-image me-1"></i>Try Sample Prescription
+                    </button>
+                    <span class="badge bg-light text-secondary border d-none d-sm-inline">JPG, PNG, PDF</span>
+                </div>
+            </div>
+            <div class="card-body-custom">
+                {% if not current_user %}
+                <div class="alert alert-info py-2 px-3 small mb-3 d-flex align-items-center" role="alert">
+                    <i class="fa-solid fa-shield-halved fs-5 me-2 text-primary"></i>
+                    <div>
+                        Please <a href="/login" class="fw-semibold text-primary">Sign In</a> or <a href="/signup" class="fw-semibold text-primary">Create an Account</a> so your prescription is saved to your private profile and generates your personal medicine schedule.
+                    </div>
+                </div>
+                {% endif %}
+                <form action="/upload" method="POST" enctype="multipart/form-data" id="uploadForm">
+                    
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Patient Name *</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0"><i class="fa-solid fa-user text-muted"></i></span>
+                                <input type="text" class="form-control border-start-0" name="patient_name" id="patientName" placeholder="e.g. John Doe" required value="{{ current_user.name if current_user else '' }}">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Doctor or Clinic Name *</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0"><i class="fa-solid fa-user-doctor text-muted"></i></span>
+                                <input type="text" class="form-control border-start-0" name="doctor_name" id="doctorName" placeholder="e.g. Dr. Sunita" required value="">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-secondary">Image Clarity Enhancement</label>
+                        <select class="form-select" name="preprocessing_mode" id="preprocessingMode">
+                            <option value="clahe" selected>Standard Enhancement (Recommended for handwriting & paper scans)</option>
+                            <option value="raw">Original Document (No contrast adjustments)</option>
+                            <option value="threshold">High Contrast (Best for faint ink or shadowed photos)</option>
+                        </select>
+                        <div class="form-text small">Optimizes document lighting and stroke contrast for clearer text recognition.</div>
+                    </div>
+
+                    <!-- Dropzone -->
+                    <div class="mb-4">
+                        <label class="form-label small fw-semibold text-secondary">Prescription Image or Scan *</label>
+                        <div class="border border-2 border-dashed rounded p-4 text-center bg-light" id="dropArea" style="cursor: pointer; border-color: #cbd5e1 !important;">
+                            <input type="file" name="prescription_image" id="fileInput" class="d-none" accept=".jpg,.jpeg,.png,.pdf" required>
+                            <div id="dropPrompt">
+                                <i class="fa-solid fa-cloud-arrow-up text-primary fs-1 mb-2"></i>
+                                <h6 class="fw-semibold text-dark mb-1">Click to browse or drag and drop prescription file</h6>
+                                <p class="small text-muted mb-0">Clear smartphone photo or scanned document recommended</p>
+                            </div>
+                            <div id="previewContainer" class="d-none mt-2">
+                                <img id="imagePreview" src="#" alt="Prescription preview" class="img-fluid rounded border shadow-sm mb-2" style="max-height: 260px;">
+                                <div class="small text-secondary fw-semibold" id="fileNameDisplay"></div>
+                                <button type="button" class="btn btn-sm btn-outline-danger mt-2" id="btnRemoveFile">
+                                    <i class="fa-solid fa-trash me-1"></i>Remove File
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary-custom py-2 fw-semibold" id="btnSubmit">
+                            <i class="fa-solid fa-file-waveform me-2"></i>Read Prescription
+                        </button>
+                    </div>
+
+                    <!-- Loading State Spinner -->
+                    <div id="loadingIndicator" class="d-none text-center py-4">
+                        <div class="spinner-border text-primary mb-2" role="status"></div>
+                        <h6 class="fw-semibold text-dark">Reading your prescription...</h6>
+                        <p class="small text-muted mb-0">Detecting text, identifying medicines, and organizing schedule information.</p>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+
+        <!-- Dashboard Widgets (Recent Prescriptions & Upcoming Doses) -->
+        <div class="row g-4 mb-4">
+            
+            <!-- Recent Prescriptions Widget -->
+            <div class="col-lg-7">
+                <div class="card-custom h-100">
+                    <div class="card-header-custom">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="fa-solid fa-clock-rotate-left text-teal"></i>
+                            <span class="fw-semibold">Recent Prescriptions</span>
+                        </div>
+                        <a href="/history" class="small text-decoration-none text-primary fw-medium">View All &rarr;</a>
+                    </div>
+                    <div class="card-body-custom p-0">
+                        {% if recent_prescriptions and recent_prescriptions|length > 0 %}
+                        <div class="table-responsive">
+                            <table class="table-custom mb-0">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 25%;">Date</th>
+                                        <th style="width: 35%;">Patient / Doctor</th>
+                                        <th style="width: 25%;">Medicines</th>
+                                        <th style="width: 15%;" class="text-end">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for r in recent_prescriptions %}
+                                    <tr>
+                                        <td>
+                                            <span class="fw-semibold text-dark">{{ r.date }}</span>
+                                        </td>
+                                        <td>
+                                            <div class="fw-semibold text-dark small">{{ r.patient_name }}</div>
+                                            <div class="text-muted" style="font-size: 0.75rem;">{{ r.doctor_name }}</div>
+                                        </td>
+                                        <td>
+                                            {% if r.medicine_list %}
+                                            <span class="badge bg-light text-primary border" style="font-size: 0.72rem;">{{ r.medicine_list.split(',')[0] }}</span>
+                                            {% if r.medicine_list.split(',')|length > 1 %}
+                                            <span class="badge bg-light text-secondary border" style="font-size: 0.72rem;">+{{ r.medicine_list.split(',')|length - 1 }}</span>
+                                            {% endif %}
+                                            {% else %}
+                                            <span class="text-muted small">None</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-end">
+                                            <a href="/prescription/{{ r.result_file }}" class="btn btn-sm btn-outline-custom" title="View details">
+                                                <i class="fa-solid fa-eye"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="p-4 text-center text-muted">
+                            <i class="fa-solid fa-folder-open fs-2 d-block mb-2 text-secondary"></i>
+                            <p class="mb-1 fw-semibold text-dark">No prescriptions saved yet</p>
+                            <span class="small">Upload your first prescription above to organize and track your medicines.</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upcoming Doses Today Widget -->
+            <div class="col-lg-5">
+                <div class="card-custom h-100">
+                    <div class="card-header-custom">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="fa-solid fa-pills text-primary"></i>
+                            <span class="fw-semibold">Today's Doses</span>
+                        </div>
+                        <a href="/schedule" class="small text-decoration-none text-primary fw-medium">Open Schedule &rarr;</a>
+                    </div>
+                    <div class="card-body-custom p-0">
+                        {% if upcoming_doses and upcoming_doses|length > 0 %}
+                        <ul class="list-group list-group-flush">
+                            {% for d in upcoming_doses %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center p-3">
+                                <div>
+                                    <div class="fw-semibold text-dark">{{ d.medicine_name }}</div>
+                                    <div class="small text-muted">{{ d.time_slot }} &middot; {{ d.timing_instruction }}</div>
+                                </div>
+                                <span class="badge {% if d.status == 'Taken' %}bg-success-subtle text-success border border-success-subtle{% elif d.status == 'Pending' %}bg-warning-subtle text-warning border border-warning-subtle{% else %}bg-secondary-subtle text-secondary{% endif %}">
+                                    {{ d.status }}
+                                </span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                        {% else %}
+                        <div class="p-4 text-center text-muted">
+                            <i class="fa-solid fa-calendar-check fs-2 d-block mb-2 text-secondary"></i>
+                            <p class="mb-1 fw-semibold text-dark">No doses scheduled for today</p>
+                            <span class="small">Saved prescriptions automatically create your daily dosage plan.</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const dropArea = document.getElementById('dropArea');
+    const fileInput = document.getElementById('fileInput');
+    const dropPrompt = document.getElementById('dropPrompt');
+    const previewContainer = document.getElementById('previewContainer');
+    const imagePreview = document.getElementById('imagePreview');
+    const fileNameDisplay = document.getElementById('fileNameDisplay');
+    const btnRemoveFile = document.getElementById('btnRemoveFile');
+    const uploadForm = document.getElementById('uploadForm');
+    const btnSubmit = document.getElementById('btnSubmit');
+    const loadingIndicator = document.getElementById('loadingIndicator');
+    const btnLoadDemo = document.getElementById('btnLoadDemo');
+
+    dropArea.addEventListener('click', (e) => {
+        if (e.target !== btnRemoveFile && !btnRemoveFile.contains(e.target)) {
+            fileInput.click();
+        }
+    });
+
+    fileInput.addEventListener('change', handleFileSelect);
+
+    dropArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropArea.style.backgroundColor = '#f1f5f9';
+    });
+
+    dropArea.addEventListener('dragleave', () => {
+        dropArea.style.backgroundColor = '#f8fafc';
+    });
+
+    dropArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropArea.style.backgroundColor = '#f8fafc';
+        if (e.dataTransfer.files.length) {
+            fileInput.files = e.dataTransfer.files;
+            handleFileSelect();
+        }
+    });
+
+    function handleFileSelect() {
+        const file = fileInput.files[0];
+        if (file) {
+            fileNameDisplay.textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+            if (file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    imagePreview.src = e.target.result;
+                    dropPrompt.classList.add('d-none');
+                    previewContainer.classList.remove('d-none');
+                };
+                reader.readAsDataURL(file);
+            } else {
+                dropPrompt.classList.add('d-none');
+                previewContainer.classList.remove('d-none');
+                imagePreview.src = "https://cdn-icons-png.flaticon.com/512/337/337946.png";
+            }
+        }
+    }
+
+    btnRemoveFile.addEventListener('click', (e) => {
+        e.stopPropagation();
+        fileInput.value = '';
+        dropPrompt.classList.remove('d-none');
+        previewContainer.classList.add('d-none');
+    });
+
+    uploadForm.addEventListener('submit', () => {
+        btnSubmit.classList.add('d-none');
+        loadingIndicator.classList.remove('d-none');
+    });
+
+    btnLoadDemo.addEventListener('click', async () => {
+        try {
+            btnLoadDemo.disabled = true;
+            btnLoadDemo.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Loading...';
+            // Fetch the existing sample prescription image from server
+            const response = await fetch('/uploads/1791561415_DoctorsPrescription.jpg');
+            const blob = await response.blob();
+            const file = new File([blob], "DoctorsPrescription_Sample.jpg", { type: "image/jpeg" });
+
+            const dataTransfer = new DataTransfer();
+            dataTransfer.items.add(file);
+            fileInput.files = dataTransfer.files;
+            handleFileSelect();
+            btnLoadDemo.innerHTML = '<i class="fa-solid fa-check me-1 text-success"></i>Sample Ready';
+        } catch (err) {
+            alert('Could not load sample: ' + err.message);
+            btnLoadDemo.disabled = false;
+            btnLoadDemo.innerHTML = '<i class="fa-solid fa-image me-1"></i>Try Sample Prescription';
+        }
+    });
+</script>
+{% endblock %}

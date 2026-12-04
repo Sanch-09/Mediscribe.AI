@@ -1,0 +1,456 @@
+{% extends "base.html" %}
+
+{% block title %}Review Prescription — MediScribe AI{% endblock %}
+
+{% block custom_css %}
+<style>
+    .quality-stat-badge {
+        background-color: #f8fafc;
+        border: 1px solid var(--border-color);
+        padding: 0.6rem 0.85rem;
+        border-radius: 6px;
+        text-align: center;
+    }
+    .quality-stat-val {
+        font-weight: 700;
+        font-size: 1.15rem;
+        color: var(--text-main);
+    }
+    .quality-stat-lbl {
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        letter-spacing: 0.5px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+
+    <!-- Top Summary Banner -->
+    <div class="col-12">
+        <div class="card-custom p-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <h4 class="fw-bold mb-0 text-dark">Review Prescription</h4>
+                    {% if results.error %}
+                    <span class="badge-status badge-uncertain"><i class="fa-solid fa-triangle-exclamation"></i> Needs Attention</span>
+                    {% elif results.quality_status and 'High' in results.quality_status %}
+                    <span class="badge-status badge-validated"><i class="fa-solid fa-circle-check"></i> Ready to Review</span>
+                    {% elif results.quality_status and 'Moderate' in results.quality_status %}
+                    <span class="badge-status badge-review"><i class="fa-solid fa-triangle-exclamation"></i> Check Details</span>
+                    {% else %}
+                    <span class="badge-status badge-review"><i class="fa-solid fa-pen-to-square"></i> Review Required</span>
+                    {% endif %}
+                </div>
+                <div class="small text-muted d-flex flex-wrap gap-3">
+                    <span><i class="fa-solid fa-user me-1"></i> Patient: <strong class="text-dark">{{ results.patient_name }}</strong></span>
+                    <span><i class="fa-solid fa-user-doctor me-1"></i> Doctor / Clinic: <strong class="text-dark">{{ results.doctor_name }}</strong></span>
+                    <span><i class="fa-solid fa-calendar me-1"></i> Date: <strong class="text-dark">{{ results.date }}</strong></span>
+                    <span><i class="fa-solid fa-check-double me-1"></i> Recognition Confidence: <strong class="text-primary">{{ results.accuracy.overall_accuracy if results.accuracy else results.confidence }}%</strong></span>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                {% if results_filename %}
+                <a href="/export-pdf/{{ results_filename }}" class="btn btn-outline-custom" target="_blank">
+                    <i class="fa-solid fa-file-pdf text-danger me-1"></i>Download PDF
+                </a>
+                {% endif %}
+                <button type="button" class="btn btn-primary-custom" id="btnSaveAllChanges">
+                    <i class="fa-solid fa-check me-1"></i>Save Reviewed Prescription
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {% if results.error %}
+    <!-- Friendly Notice Display -->
+    <div class="col-12">
+        <div class="alert alert-warning d-flex align-items-center" role="alert">
+            <i class="fa-solid fa-circle-exclamation fs-3 me-3 text-warning"></i>
+            <div>
+                <h6 class="alert-heading fw-bold mb-1">Prescription Reading Notice</h6>
+                <p class="mb-0 small">{{ results.error }}</p>
+                <div class="mt-2">
+                    <a href="/#uploadSection" class="btn btn-sm btn-outline-dark">Upload Another Prescription</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Upper Section: Document Preview & Detected Prescription Text -->
+    <div class="col-lg-5">
+        
+        <!-- Image Card -->
+        <div class="card-custom mb-3">
+            <div class="card-header-custom">
+                <span><i class="fa-solid fa-image text-primary me-2"></i>Prescription Document</span>
+                <span class="badge bg-light text-secondary border">Uploaded Scan</span>
+            </div>
+            <div class="card-body-custom text-center">
+                <div class="border rounded p-1 bg-light mb-2">
+                    <img src="{{ original_image }}" alt="Original Prescription" class="img-fluid rounded" style="max-height: 340px; width: auto; object-fit: contain;">
+                </div>
+                <div class="d-flex justify-content-between align-items-center mt-2 px-1">
+                    <span class="small text-muted"><i class="fa-solid fa-circle-info me-1"></i>Clarity: <strong>{{ results.image_quality.sharpness_label if results.image_quality else 'Standard' }}</strong></span>
+                    <a href="/#uploadSection" class="small text-decoration-none text-primary fw-semibold">
+                        <i class="fa-solid fa-arrow-rotate-right me-1"></i>Try Different Image
+                    </a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Detected Prescription Text (Full Editable Box) -->
+    <div class="col-lg-7">
+        <div class="card-custom mb-3 h-100">
+            <div class="card-header-custom">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-align-left text-primary"></i>
+                    <span class="fw-semibold">Detected Prescription Text</span>
+                </div>
+                <span class="badge bg-light text-muted border">Editable OCR Text</span>
+            </div>
+            <div class="card-body-custom d-flex flex-column">
+                <p class="small text-secondary mb-2">
+                    Below is the actual text recognized from your prescription image. You can edit or clarify unclear handwriting directly in this box:
+                </p>
+                <textarea id="rawTextArea" class="form-control flex-grow-1 mb-2" rows="9" style="font-family: inherit; font-size: 0.92rem; line-height: 1.6;" placeholder="Detected text will appear here...">{{ results.raw_text or '' }}</textarea>
+                
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-1 border-top">
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="btnReparseText">
+                        <i class="fa-solid fa-arrows-rotate me-1"></i>Re-extract Medicines from Text
+                    </button>
+                    <span class="small text-muted" style="font-size: 0.78rem;">
+                        Edit words above and click re-extract to refresh the table.
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Full-Width Section: Structured Medication Regimen Table -->
+    <div class="col-12">
+        <div class="card-custom mb-3">
+            <div class="card-header-custom">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-pills text-primary"></i>
+                    <span class="fw-semibold">Detected Medicines & Schedule</span>
+                </div>
+                <div>
+                    <button type="button" class="btn btn-sm btn-outline-custom" id="btnAddMedRow">
+                        <i class="fa-solid fa-plus me-1 text-primary"></i>Add Medicine
+                    </button>
+                </div>
+            </div>
+            <div class="card-body-custom p-0">
+                <div class="table-responsive">
+                    <table class="table-custom mb-0" id="medicationsTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 14%;">Type</th>
+                                <th style="width: 26%;">Medicine Name</th>
+                                <th style="width: 14%;">Strength</th>
+                                <th style="width: 16%;">Frequency</th>
+                                <th style="width: 12%;">Duration</th>
+                                <th style="width: 18%;">Instructions</th>
+                                <th style="width: 6%;" class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="medsTableBody">
+                            {% if results.structured_prescription and results.structured_prescription|length > 0 %}
+                                {% for item in results.structured_prescription %}
+                                <tr data-id="{{ item.id }}">
+                                    <td>
+                                        <select class="form-select form-select-sm med-form">
+                                            <option value="Tablet" {% if item.form == 'Tablet' %}selected{% endif %}>Tablet</option>
+                                            <option value="Capsule" {% if item.form == 'Capsule' %}selected{% endif %}>Capsule</option>
+                                            <option value="Syrup" {% if item.form == 'Syrup' %}selected{% endif %}>Syrup</option>
+                                            <option value="Gel / Topical" {% if item.form == 'Gel / Topical' %}selected{% endif %}>Gel / Paint</option>
+                                            <option value="Injection" {% if item.form == 'Injection' %}selected{% endif %}>Injection</option>
+                                            <option value="Drops" {% if item.form == 'Drops' %}selected{% endif %}>Drops</option>
+                                            <option value="Inhaler" {% if item.form == 'Inhaler' %}selected{% endif %}>Inhaler</option>
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm fw-semibold med-name mb-1" value="{{ item.standardized_candidate or item.medicine_name }}">
+                                        {% if item.standardized_candidate and item.standardized_candidate != item.medicine_name %}
+                                        <div class="small text-muted" style="font-size: 0.72rem;">
+                                            <span>Detected as: {{ item.medicine_name }}</span>
+                                        </div>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm med-strength" value="{{ item.strength }}" placeholder="e.g. 500mg">
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm med-frequency" value="{{ item.frequency }}" placeholder="e.g. Twice daily">
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm med-duration" value="{{ item.duration }}" placeholder="e.g. 5 days">
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm med-instructions" value="{{ item.instructions }}" placeholder="e.g. After meals">
+                                    </td>
+                                    <td class="text-center">
+                                        <button type="button" class="btn btn-sm btn-outline-danger border-0 btn-delete-row" title="Remove entry">
+                                            <i class="fa-solid fa-trash-can"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="7" class="text-center py-4 text-muted">
+                                        <i class="fa-solid fa-inbox fs-3 d-block mb-2 text-secondary"></i>
+                                        No medicines could be automatically structured. Edit the detected text above or click "Add Medicine" to enter details manually.
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer bg-light p-3 border-top d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+                <span class="small text-muted"><i class="fa-solid fa-pencil me-1"></i>You can edit any field above to ensure complete accuracy.</span>
+                <button type="button" class="btn btn-sm btn-primary-custom" id="btnSaveTableFooter">
+                    <i class="fa-solid fa-check me-1"></i>Save Reviewed Prescription
+                </button>
+            </div>
+        </div>
+
+        <!-- Attention & Verification Notes Card -->
+        <div class="card-custom mb-3">
+            <div class="card-header-custom">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-shield-halved text-primary"></i>
+                    <span class="fw-semibold">Please Review These Details</span>
+                </div>
+                <span class="badge bg-light text-secondary border">Safety Check</span>
+            </div>
+            <div class="card-body-custom">
+                {% if results.uncertainties and results.uncertainties|length > 0 %}
+                <p class="small text-secondary mb-2">
+                    Please confirm the following details with your physical prescription before saving:
+                </p>
+                <div class="list-group list-group-flush border rounded mb-0" id="uncertaintiesList">
+                    {% for flag in results.uncertainties %}
+                    <div class="list-group-item d-flex align-items-center gap-2 py-2 small">
+                        <i class="fa-solid fa-circle-exclamation text-warning"></i>
+                        <span>{{ flag }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="p-3 bg-light rounded text-success small border d-flex align-items-center gap-2" id="uncertaintiesList">
+                    <i class="fa-solid fa-circle-check fs-5"></i>
+                    <span>All detected medicine details are complete and ready for your confirmation.</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Quick Navigation Footer -->
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+            <a href="/#uploadSection" class="btn btn-outline-custom">
+                <i class="fa-solid fa-arrow-left me-1"></i>Upload Another Prescription
+            </a>
+            <div class="d-flex gap-2">
+                <a href="/schedule" class="btn btn-outline-custom">
+                    <i class="fa-solid fa-calendar-check me-1 text-primary"></i>Medicine Schedule
+                </a>
+                <a href="/history" class="btn btn-outline-custom">
+                    <i class="fa-solid fa-file-prescription me-1"></i>My Prescriptions
+                </a>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Success Toast Alert -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1050">
+    <div id="saveToast" class="toast align-items-center text-bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body">
+                <i class="fa-solid fa-circle-check me-2"></i>Prescription and detected text saved to your records successfully!
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const resultFile = "{{ results.result_file or results_filename }}";
+    const patientName = "{{ results.patient_name }}";
+    const doctorName = "{{ results.doctor_name }}";
+    const toastEl = document.getElementById('saveToast');
+    const toast = new bootstrap.Toast(toastEl);
+    const rawTextArea = document.getElementById('rawTextArea');
+
+    // Delete Row
+    document.getElementById('medsTableBody').addEventListener('click', (e) => {
+        const btnDelete = e.target.closest('.btn-delete-row');
+        if (btnDelete) {
+            const row = btnDelete.closest('tr');
+            row.remove();
+        }
+    });
+
+    // Add Row
+    document.getElementById('btnAddMedRow').addEventListener('click', () => {
+        const tbody = document.getElementById('medsTableBody');
+        const emptyRow = tbody.querySelector('td[colspan="7"]');
+        if (emptyRow) {
+            emptyRow.closest('tr').remove();
+        }
+
+        const newRow = document.createElement('tr');
+        newRow.innerHTML = `
+            <td>
+                <select class="form-select form-select-sm med-form">
+                    <option value="Tablet" selected>Tablet</option>
+                    <option value="Capsule">Capsule</option>
+                    <option value="Syrup">Syrup</option>
+                    <option value="Gel / Topical">Gel / Paint</option>
+                    <option value="Injection">Injection</option>
+                    <option value="Drops">Drops</option>
+                </select>
+            </td>
+            <td>
+                <input type="text" class="form-control form-control-sm fw-semibold med-name mb-1" placeholder="e.g. Paracetamol 500mg">
+            </td>
+            <td><input type="text" class="form-control form-control-sm med-strength" placeholder="e.g. 500mg"></td>
+            <td><input type="text" class="form-control form-control-sm med-frequency" placeholder="e.g. Twice Daily"></td>
+            <td><input type="text" class="form-control form-control-sm med-duration" placeholder="e.g. 5 days"></td>
+            <td><input type="text" class="form-control form-control-sm med-instructions" placeholder="e.g. After meals"></td>
+            <td class="text-center">
+                <button type="button" class="btn btn-sm btn-outline-danger border-0 btn-delete-row">
+                    <i class="fa-solid fa-trash-can"></i>
+                </button>
+            </td>
+        `;
+        tbody.appendChild(newRow);
+    });
+
+    // Re-extract Medicines from edited raw text
+    document.getElementById('btnReparseText').addEventListener('click', async () => {
+        const text = rawTextArea.value.trim();
+        if (!text) {
+            alert('Please enter or keep some prescription text to extract medicines.');
+            return;
+        }
+
+        const btn = document.getElementById('btnReparseText');
+        const origText = btn.innerHTML;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Parsing...';
+        btn.disabled = true;
+
+        try {
+            const res = await fetch('/api/prescription/reparse', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: text })
+            });
+            const data = await res.json();
+            if (data.status === 'success' && data.items && data.items.length > 0) {
+                const tbody = document.getElementById('medsTableBody');
+                tbody.innerHTML = '';
+                data.items.forEach((item, idx) => {
+                    const tr = document.createElement('tr');
+                    tr.dataset.id = idx + 1;
+                    tr.innerHTML = `
+                        <td>
+                            <select class="form-select form-select-sm med-form">
+                                <option value="Tablet" ${item.form === 'Tablet' ? 'selected' : ''}>Tablet</option>
+                                <option value="Capsule" ${item.form === 'Capsule' ? 'selected' : ''}>Capsule</option>
+                                <option value="Syrup" ${item.form === 'Syrup' ? 'selected' : ''}>Syrup</option>
+                                <option value="Gel / Topical" ${item.form.includes('Gel') ? 'selected' : ''}>Gel / Paint</option>
+                                <option value="Injection" ${item.form === 'Injection' ? 'selected' : ''}>Injection</option>
+                                <option value="Drops" ${item.form === 'Drops' ? 'selected' : ''}>Drops</option>
+                            </select>
+                        </td>
+                        <td>
+                            <input type="text" class="form-control form-control-sm fw-semibold med-name mb-1" value="${item.standardized_candidate || item.medicine_name}">
+                        </td>
+                        <td><input type="text" class="form-control form-control-sm med-strength" value="${item.strength || ''}" placeholder="e.g. 500mg"></td>
+                        <td><input type="text" class="form-control form-control-sm med-frequency" value="${item.frequency || ''}" placeholder="e.g. Twice Daily"></td>
+                        <td><input type="text" class="form-control form-control-sm med-duration" value="${item.duration || ''}" placeholder="e.g. 5 days"></td>
+                        <td><input type="text" class="form-control form-control-sm med-instructions" value="${item.instructions || ''}" placeholder="e.g. After meals"></td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-sm btn-outline-danger border-0 btn-delete-row">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } else {
+                alert('No new medication patterns found in the edited text. You can add items using the "Add Medicine" button.');
+            }
+        } catch (err) {
+            alert('Error re-parsing text: ' + err.message);
+        } finally {
+            btn.innerHTML = origText;
+            btn.disabled = false;
+        }
+    });
+
+    // Save Changes Handler
+    async function savePrescriptionData() {
+        const rows = document.querySelectorAll('#medsTableBody tr');
+        const items = [];
+
+        rows.forEach((row, index) => {
+            const medNameInput = row.querySelector('.med-name');
+            if (medNameInput && medNameInput.value.trim()) {
+                items.push({
+                    id: index + 1,
+                    medicine_name: medNameInput.value.trim(),
+                    standardized_candidate: medNameInput.value.trim(),
+                    form: row.querySelector('.med-form')?.value || 'Tablet',
+                    strength: row.querySelector('.med-strength')?.value || 'Not specified',
+                    dosage: '1 unit',
+                    frequency: row.querySelector('.med-frequency')?.value || 'As directed',
+                    duration: row.querySelector('.med-duration')?.value || 'Not specified',
+                    instructions: row.querySelector('.med-instructions')?.value || 'Follow instructions',
+                    status: 'Validated',
+                    uncertainty_flags: []
+                });
+            }
+        });
+
+        try {
+            const res = await fetch('/api/prescription/update', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    result_file: resultFile,
+                    patient_name: patientName,
+                    doctor_name: doctorName,
+                    raw_text: rawTextArea.value,
+                    items: items
+                })
+            });
+
+            const data = await res.json();
+            if (data.status === 'success') {
+                toast.show();
+            } else {
+                alert('Save failed: ' + (data.message || 'Unknown error'));
+            }
+        } catch (err) {
+            alert('Error updating record: ' + err.message);
+        }
+    }
+
+    document.getElementById('btnSaveAllChanges').addEventListener('click', savePrescriptionData);
+    document.getElementById('btnSaveTableFooter').addEventListener('click', savePrescriptionData);
+</script>
+{% endblock %}

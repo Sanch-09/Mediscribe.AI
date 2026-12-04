@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}Prescription Review & Quality — MediScribe AI{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+
+        <!-- Page Header -->
+        <div class="mb-4 text-center">
+            <h3 class="fw-bold mb-1 text-dark">Prescription Quality Review</h3>
+            <p class="text-secondary mx-auto small" style="max-width: 680px;">
+                Understanding how document lighting and text clarity affect medicine detection.
+            </p>
+        </div>
+
+        <!-- Quality Framework Cards -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="card-custom h-100 p-3">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <i class="fa-solid fa-camera text-primary fs-5"></i>
+                        <h6 class="fw-semibold mb-0">1. Clear Document Image</h6>
+                    </div>
+                    <p class="small text-muted mb-0">
+                        Sharp, well-lit photos without blur or severe shadows allow every written line to be recognized accurately.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card-custom h-100 p-3">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <i class="fa-solid fa-check-double text-teal fs-5"></i>
+                        <h6 class="fw-semibold mb-0">2. Text Reading Quality</h6>
+                    </div>
+                    <p class="small text-muted mb-0">
+                        The system checks its confidence across all recognized words, highlighting any uncertain characters for your confirmation.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card-custom h-100 p-3">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <i class="fa-solid fa-shield-halved text-success fs-5"></i>
+                        <h6 class="fw-semibold mb-0">3. Verification & Safety</h6>
+                    </div>
+                    <p class="small text-muted mb-0">
+                        You can review and edit every detected medicine, dose, and frequency before saving it to your records.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stored Prescriptions Review List -->
+        <div class="card-custom">
+            <div class="card-header-custom">
+                <span><i class="fa-solid fa-clipboard-check text-primary me-2"></i>Review Saved Prescriptions</span>
+                <span class="badge bg-light text-secondary border">{{ records|length }} Available</span>
+            </div>
+            <div class="card-body-custom">
+                {% if records and records|length > 0 %}
+                <div class="table-responsive">
+                    <table class="table-custom mb-0">
+                        <thead>
+                            <tr>
+                                <th style="width: 15%;">Date</th>
+                                <th style="width: 25%;">Patient / Doctor</th>
+                                <th style="width: 30%;">Medicines</th>
+                                <th style="width: 15%;">Status</th>
+                                <th style="width: 15%;" class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for r in records %}
+                            <tr>
+                                <td><span class="fw-semibold text-dark">{{ r.date }}</span></td>
+                                <td>
+                                    <div class="fw-semibold text-dark small">{{ r.patient_name }}</div>
+                                    <div class="text-muted" style="font-size: 0.75rem;">{{ r.doctor_name }}</div>
+                                </td>
+                                <td>
+                                    {% if r.medicine_list %}
+                                    <span class="small text-dark">{{ r.medicine_list }}</span>
+                                    {% else %}
+                                    <span class="small text-muted">No medicines</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if r.is_reviewed %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 0.75rem;">Reviewed</span>
+                                    {% else %}
+                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle" style="font-size: 0.75rem;">Needs Review</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    <a href="/prescription/{{ r.result_file }}" class="btn btn-sm btn-outline-custom">
+                                        Review Details &rarr;
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="p-4 text-center text-muted">
+                    <p class="mb-0">No prescriptions saved yet. Upload a prescription from the home page to review its details.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

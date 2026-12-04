@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}AI Architecture & Methodology — MediScribe AI{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+
+        <!-- Title -->
+        <div class="mb-4 text-center">
+            <h2 class="fw-bold mb-2 text-dark">System Architecture & Processing Pipeline</h2>
+            <p class="text-secondary mx-auto small" style="max-width: 720px;">
+                Technical overview of the document processing and clinical verification pipeline.
+            </p>
+        </div>
+
+        <!-- Architecture Flowchart / Layered Design Card -->
+        <div class="card-custom mb-4">
+            <div class="card-header-custom">
+                <span><i class="fa-solid fa-layer-group text-primary me-2"></i>Multi-Layer AI Processing Pipeline</span>
+                <span class="badge bg-light text-dark border">End-to-End Workflow</span>
+            </div>
+            <div class="card-body-custom">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <div class="border rounded p-3 bg-light h-100">
+                            <span class="badge bg-primary text-white mb-2">Layer 1: Computer Vision</span>
+                            <h6 class="fw-bold">Image Preprocessing & Quality Assessment</h6>
+                            <ul class="small text-secondary ps-3 mb-0">
+                                <li><strong>OpenCV CLAHE:</strong> Contrast Limited Adaptive Histogram Equalization in LAB color space to enhance ink strokes without noise amplification.</li>
+                                <li><strong>Laplacian Blur Metric:</strong> Measures edge variance \(\sigma^2 = \text{Var}(\nabla^2 I)\) to quantify capture focus and sharpness.</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="border rounded p-3 bg-light h-100">
+                            <span class="badge bg-teal text-white mb-2">Layer 2: Deep Learning OCR</span>
+                            <h6 class="fw-bold">Deep Neural Optical Recognition</h6>
+                            <ul class="small text-secondary ps-3 mb-0">
+                                <li><strong>PaddleOCR Engine:</strong> MobileNetV3 / SVTR-LCNet text detector and recognizer optimized for English handwriting.</li>
+                                <li><strong>Confidence Log-Probabilities:</strong> Exposes genuine character and line probabilities directly from softmax CTC heads.</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="border rounded p-3 bg-light h-100">
+                            <span class="badge bg-info text-dark mb-2">Layer 3: Clinical NLP</span>
+                            <h6 class="fw-bold">Medical Entity Extraction (NER)</h6>
+                            <ul class="small text-secondary ps-3 mb-0">
+                                <li><strong>spaCy Linguistic Tokenizer:</strong> Part-of-speech tagging and contextual line segmentation.</li>
+                                <li><strong>Contextual Grouping:</strong> Groups fragmented handwritten lines (e.g. instruction lines following drug names).</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="border rounded p-3 bg-light h-100">
+                            <span class="badge bg-warning text-dark mb-2">Layer 4: Clinical Rules</span>
+                            <h6 class="fw-bold">Deterministic Pattern Parsing</h6>
+                            <ul class="small text-secondary ps-3 mb-0">
+                                <li><strong>Clinical RegEx Parser:</strong> Formal grammar patterns for drug forms (Tablet, Capsule, Gel), strengths (mg, ml, %), frequencies (OD, BD, TID), and durations.</li>
+                                <li><strong>OCR Error Correction:</strong> Deterministic handling of frequent OCR artifacts (e.g. <code>62sm</code> &rarr; <code>625 mg</code>).</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="border rounded p-3 bg-light h-100">
+                            <span class="badge bg-success text-white mb-2">Layer 5: Knowledge Base</span>
+                            <h6 class="fw-bold">Fuzzy Drug Candidate Matching</h6>
+                            <ul class="small text-secondary ps-3 mb-0">
+                                <li><strong>Clinical Dictionary:</strong> 60+ drug families with 200+ brand and generic aliases.</li>
+                                <li><strong>Levenshtein Distance:</strong> Fuzzy string matching suggests standardized generics without silently altering recognized text.</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="border rounded p-3 bg-light h-100">
+                            <span class="badge bg-dark text-white mb-2">Layer 6: Human-in-the-Loop</span>
+                            <h6 class="fw-bold">Interactive Verification & Persistence</h6>
+                            <ul class="small text-secondary ps-3 mb-0">
+                                <li><strong>Uncertainty Indicators:</strong> Flags missing dosages, unverified drugs, or low OCR scores for human review.</li>
+                                <li><strong>SQLite Database:</strong> Secure local relational storage for prescriptions and medication schedules.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Technical Overview Q&A Card -->
+        <div class="card-custom">
+            <div class="card-header-custom">
+                <span><i class="fa-solid fa-circle-question text-teal me-2"></i>Technical Highlights & Architecture Details</span>
+                <span class="badge bg-light text-dark border">System FAQ</span>
+            </div>
+            <div class="card-body-custom">
+                <div class="accordion" id="vivaAccordion">
+                    <div class="accordion-item border-0 mb-2 border rounded">
+                        <h2 class="accordion-header" id="headingOne">
+                            <button class="accordion-button fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOne">
+                                1. How is this system an Artificial Intelligence project rather than a standard OCR web app?
+                            </button>
+                        </h2>
+                        <div id="collapseOne" class="accordion-collapse collapse show">
+                            <div class="accordion-body small text-secondary">
+                                A conventional OCR application simply displays unstructured optical text. MediScribe AI implements an entire <strong>clinical semantic understanding pipeline</strong>: it tokenizes unstructured text, extracts clinical entities (Form, Drug, Strength, Frequency, Duration, Timing), evaluates statistical uncertainty, matches candidate entities against a medical knowledge base using fuzzy metric distances, and enforces medical safety validation rules before generating structured records.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item border-0 mb-2 border rounded">
+                        <h2 class="accordion-header" id="headingTwo">
+                            <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTwo">
+                                2. Why does the project avoid paid APIs (e.g. OpenAI / Google Vision)?
+                            </button>
+                        </h2>
+                        <div id="collapseTwo" class="accordion-collapse collapse">
+                            <div class="accordion-body small text-secondary">
+                                Medical prescriptions contain sensitive Protected Health Information (PHI). Transmitting medical data to third-party cloud APIs poses severe HIPAA and privacy compliance risks, introduces recurring subscription costs, and causes latency. MediScribe AI runs <strong>100% locally on edge hardware</strong> using open-source deep learning (PaddleOCR) and spaCy NLP, ensuring zero data leakage, zero API bills, and full offline autonomy.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item border-0 mb-2 border rounded">
+                        <h2 class="accordion-header" id="headingThree">
+                            <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseThree">
+                                3. How does the system handle handwriting ambiguity and mistakes?
+                            </button>
+                        </h2>
+                        <div id="collapseThree" class="accordion-collapse collapse">
+                            <div class="accordion-body small text-secondary">
+                                The system adheres to the <strong>Human-in-the-Loop (HITL) AI principle</strong>. It never manufactures 100% false confidence. When an OCR line has low confidence (&lt; 78%) or a drug cannot be verified with high certainty in the clinical database, the system highlights the exact uncertainty reason and presents an interactive interface where a pharmacist or doctor can verify and correct the field before saving.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

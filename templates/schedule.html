@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}Medicine Schedule — MediScribe AI{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+
+        <!-- Page Header -->
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+            <div>
+                <h3 class="fw-bold mb-1 text-dark">Medicine Schedule</h3>
+                <p class="text-secondary small mb-0">Keep track of your daily doses based on your saved prescriptions.</p>
+            </div>
+            <div>
+                <span class="badge bg-light text-dark border p-2">
+                    <i class="fa-solid fa-calendar me-1 text-primary"></i> Today: <strong id="currentDateStr">{{ current_date }}</strong>
+                </span>
+            </div>
+        </div>
+
+        <!-- Schedule Progress Card -->
+        <div class="card-custom mb-4">
+            <div class="card-body-custom p-3">
+                <div class="row align-items-center">
+                    <div class="col-md-4 text-center border-end">
+                        <div class="fs-2 fw-bold text-primary" id="adherencePercent">{{ adherence_rate }}%</div>
+                        <div class="small text-muted text-uppercase fw-semibold" style="letter-spacing: 0.5px;">Today's Completed Doses</div>
+                    </div>
+                    <div class="col-md-8 ps-md-4 mt-3 mt-md-0">
+                        <div class="d-flex justify-content-between small text-secondary mb-1">
+                            <span>Doses Taken: <strong class="text-success" id="takenCount">{{ taken_count }}</strong> of {{ total_count }}</span>
+                            <span>Pending: <strong class="text-warning" id="pendingCount">{{ pending_count }}</strong></span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-primary" id="adherenceBar" role="progressbar" style="width: {{ adherence_rate }}%;"></div>
+                        </div>
+                        <div class="small text-muted mt-2" style="font-size: 0.75rem;">
+                            <i class="fa-solid fa-circle-check me-1"></i> Update each dose status below to maintain an accurate personal record.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scheduled Doses List -->
+        <div class="card-custom">
+            <div class="card-header-custom">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-clock text-primary"></i>
+                    <span class="fw-semibold">Planned Doses</span>
+                </div>
+                <span class="badge bg-light text-secondary border">{{ schedules|length }} Total</span>
+            </div>
+            <div class="card-body-custom p-0">
+                <div class="table-responsive">
+                    <table class="table-custom mb-0">
+                        <thead>
+                            <tr>
+                                <th style="width: 25%;">Time of Day</th>
+                                <th style="width: 30%;">Medication</th>
+                                <th style="width: 25%;">Instructions</th>
+                                <th style="width: 20%;" class="text-end">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if schedules and schedules|length > 0 %}
+                                {% for s in schedules %}
+                                <tr data-schedule-id="{{ s.id }}">
+                                    <td>
+                                        <div class="fw-semibold text-dark">
+                                            <i class="fa-regular fa-clock text-muted me-1"></i> {{ s.time_slot }}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold text-primary">{{ s.medicine_name }}</div>
+                                    </td>
+                                    <td>
+                                        <span class="small text-secondary">{{ s.timing_instruction }}</span>
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <button type="button" class="btn btn-sm btn-status {% if s.status == 'Taken' %}btn-success{% else %}btn-outline-secondary{% endif %}" data-status="Taken">
+                                                Taken
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-status {% if s.status == 'Pending' %}btn-warning text-dark{% else %}btn-outline-secondary{% endif %}" data-status="Pending">
+                                                Pending
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-status {% if s.status == 'Skipped' %}btn-secondary{% else %}btn-outline-secondary{% endif %}" data-status="Skipped">
+                                                Skipped
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-5 text-muted">
+                                        <i class="fa-solid fa-calendar-xmark fs-2 d-block mb-2 text-secondary"></i>
+                                        <p class="mb-1 fw-semibold text-dark">No doses scheduled for today</p>
+                                        <span class="small">Upload and save a prescription to automatically generate your medication schedule.</span>
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function refreshStats() {
+        const rows = document.querySelectorAll('tbody tr[data-schedule-id]');
+        const total = rows.length;
+        if (total === 0) return;
+
+        let taken = 0;
+        let pending = 0;
+
+        rows.forEach(tr => {
+            const activeTaken = tr.querySelector('.btn-status.btn-success');
+            const activePending = tr.querySelector('.btn-status.btn-warning');
+            if (activeTaken) taken++;
+            if (activePending) pending++;
+        });
+
+        const rate = Math.round((taken / total) * 100);
+        document.getElementById('adherencePercent').textContent = rate + '%';
+        document.getElementById('takenCount').textContent = taken;
+        document.getElementById('pendingCount').textContent = pending;
+        document.getElementById('adherenceBar').style.width = rate + '%';
+    }
+
+    document.querySelectorAll('.btn-status').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+            const tr = e.target.closest('tr');
+            const scheduleId = tr.dataset.scheduleId;
+            const newStatus = e.target.dataset.status;
+
+            try {
+                const res = await fetch('/api/schedule/update', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: scheduleId, status: newStatus })
+                });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    tr.querySelectorAll('.btn-status').forEach(b => {
+                        b.className = 'btn btn-sm btn-status btn-outline-secondary';
+                    });
+                    if (newStatus === 'Taken') e.target.className = 'btn btn-sm btn-status btn-success';
+                    else if (newStatus === 'Pending') e.target.className = 'btn btn-sm btn-status btn-warning text-dark';
+                    else if (newStatus === 'Skipped') e.target.className = 'btn btn-sm btn-status btn-secondary';
+
+                    refreshStats();
+                }
+            } catch (err) {
+                alert('Could not update status: ' + err.message);
+            }
+        });
+    });
+</script>
+{% endblock %}

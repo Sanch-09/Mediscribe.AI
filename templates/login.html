@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Patient Sign In — MediScribe AI{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-4">
+    <div class="col-md-6 col-lg-5">
+
+        <div class="card-custom">
+            <div class="card-header-custom text-center py-3">
+                <div class="w-100">
+                    <i class="fa-solid fa-lock text-primary fs-3 mb-2"></i>
+                    <h4 class="fw-bold mb-1 text-dark">Patient Sign In</h4>
+                    <p class="text-secondary small mb-0">Access your private prescription records & schedule</p>
+                </div>
+            </div>
+            <div class="card-body-custom p-4">
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                        <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }} alert-dismissible fade show small py-2" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <form method="POST" action="/login">
+                    <input type="hidden" name="next" value="{{ next_url or '' }}">
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-secondary">Email Address</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="fa-solid fa-envelope text-muted"></i></span>
+                            <input type="email" class="form-control border-start-0" name="email" placeholder="patient@example.com" required autofocus>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label small fw-semibold text-secondary">Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="fa-solid fa-key text-muted"></i></span>
+                            <input type="password" class="form-control border-start-0" name="password" placeholder="Enter your password" required>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 mb-3">
+                        <button type="submit" class="btn btn-primary-custom py-2 fw-semibold">
+                            <i class="fa-solid fa-right-to-bracket me-2"></i>Sign In
+                        </button>
+                    </div>
+
+                    <div class="text-center pt-2 border-top">
+                        <span class="small text-muted">Don't have an account?</span>
+                        <a href="/signup" class="small text-primary fw-semibold ms-1">Create Account</a>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

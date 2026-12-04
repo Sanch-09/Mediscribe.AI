@@ -1,0 +1,16 @@
+.qodo
+myenv/*
+venv/*
+results/*
+training_data/*
+uploads/*
+
+# Python cache files
+__pycache__/
+*.py[cod]
+
+# Local database
+mediscribe.db
+
+# Environment files
+.env
